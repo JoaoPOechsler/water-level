@@ -1,85 +1,102 @@
-# WaterLevel
-
-Sistema residencial de monitoramento de nível de água utilizando Arduino e sensor ultrassônico, com visualização das informações em um dashboard web. Projeto desenvolvido na disciplina **Projeto Aplicado IV**, no SENAI.
-
-## Descrição
-
-O WaterLevel é um sistema desenvolvido para o monitoramento de reservatórios de água em ambientes residenciais. O projeto realiza a medição contínua do nível de água por meio de sensores ultrassônicos conectados ao Arduino e disponibiliza as informações em um dashboard web.
-
-A solução permite acompanhar o volume de água armazenado nos reservatórios, facilitando o controle do abastecimento e a identificação de situações de nível baixo.
-
-A demanda que originou o projeto foi selecionada na plataforma de Inovação SENAI e consiste no monitoramento de **cinco reservatórios de água, com capacidade total de 46.000 litros**, sendo **10.000 litros destinados exclusivamente à reserva de incêndio**.
-
-### Funcionalidades
-
-- Monitoramento do nível de água dos reservatórios residenciais.
-- Leitura das informações por meio de sensores ultrassônicos.
-- Processamento das medições utilizando Arduino.
-- Exibição dos níveis de água em um dashboard web.
-- Acompanhamento da capacidade de armazenamento dos reservatórios.
-
-## Equipe
-
+# Monitor de Nível de Água 💧
+ 
+Dashboard web para monitorar o nível de água de um reservatório em tempo real, usando um Arduino com sensor ultrassônico e um servidor Node.js.
+ 
+Projeto desenvolvido na disciplina de Projeto Aplicado IV.
+ 
+## Como funciona
+ 
+```
+Sensor ultrassônico → Arduino → Serial (USB) → Servidor Node.js → Dashboard no navegador
+```
+ 
+1. O sensor ultrassônico mede a distância até a superfície da água.
+2. O Arduino envia essa distância, em centímetros, pela porta Serial (uma leitura por linha).
+3. O servidor Node.js lê a porta Serial e disponibiliza os dados ao dashboard.
+4. O dashboard mostra o nível do reservatório a partir das configurações de capacidade e altura.
+ 
+## Requisitos
+ 
+- [Node.js](https://nodejs.org/) 18 ou superior
+- Arduino conectado ao computador via USB (porta padrão: `COM3`, configurável)
+- Sensor ultrassônico ligado ao Arduino
+- Arduino com o sketch da seção [Código do Arduino](#código-do-arduino)
+ 
+## Instalação e uso
+ 
+```bash
+# 1. Instalar as dependências
+npm install
+ 
+# 2. Iniciar o servidor
+npm start
+```
+ 
+Depois, abra no navegador: <http://localhost:3000>
+ 
+## Ligação do Arduino
+ 
+| Sensor ultrassônico | Arduino          |
+| ------------------- | ---------------- |
+| TRIG                | pino digital 9   |
+| ECHO                | pino digital 10  |
+| VCC / GND           | alimentação e GND, conforme o datasheet do sensor |
+ 
+## Código do Arduino
+ 
+O Arduino deve enviar a distância em cm pela Serial, uma linha por leitura, contendo apenas o número:
+ 
+```cpp
+const int trigPin = 9;
+const int echoPin = 10;
+ 
+void setup() {
+  Serial.begin(9600);
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+}
+ 
+void loop() {
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+ 
+  long duracao = pulseIn(echoPin, HIGH);
+  float distancia = duracao * 0.034 / 2; // tempo do eco (µs) → cm
+ 
+  Serial.println(distancia); // apenas o número, seguido de \n
+  delay(1000);
+}
+```
+ 
+> O sketch lê o sensor diretamente com `pulseIn`, então não é necessária nenhuma biblioteca externa de ultrassom.
+ 
+## Configuração
+ 
+Na aba **Configurações** do dashboard é possível ajustar:
+ 
+| Campo              | Descrição                                          |
+| ------------------ | -------------------------------------------------- |
+| Capacidade (L)     | Volume máximo do reservatório, em litros           |
+| Altura máxima (cm) | Distância medida quando o reservatório está vazio  |
+| Porta serial       | `COM3` (Windows) ou `/dev/ttyUSB0` (Linux)         |
+| Baud rate          | Deve ser igual ao valor de `Serial.begin()` no Arduino (ex.: `9600`) |
+ 
+As configurações são salvas em `config.json` e permanecem após reiniciar o servidor.
+ 
+## Solução de problemas
+ 
+- **Sem leituras no dashboard:** confirme se a porta serial configurada é a mesma que aparece no sistema (Gerenciador de Dispositivos no Windows, `ls /dev/ttyUSB*` no Linux).
+- **Erro de porta ocupada:** feche o Serial Monitor da Arduino IDE; só um programa por vez pode usar a porta.
+- **Valores estranhos ou ilegíveis:** verifique se o baud rate do dashboard é igual ao do `Serial.begin()`.
+- **Leituras instáveis:** confira a ligação dos pinos TRIG/ECHO e se o sensor está firme e apontado para a superfície da água.
+ 
+## Autores
+ 
 - João Bernardo Porto
 - Felippe Chagas Souza
 - Vítor Hugo Trierveiler
 - João Pedro Oechsler
-
-## Tecnologias utilizadas
-
-| Camada | Tecnologia |
-| --- | --- |
-| Hardware | Arduino e sensor ultrassônico |
-| Firmware | C/C++ |
-| Dashboard web | Interface web |
-
-## Estrutura do repositório
-
-```text
-water-level/
-├── firmware/
-├── dashboard/
-└── README.md
-```
-
-## Pré-requisitos
-
-- Placa Arduino compatível.
-- Sensor ultrassônico.
-- Arduino IDE.
-- Navegador web para acessar o dashboard.
-
-## Montagem do hardware
-
-As conexões do sensor ultrassônico com o Arduino devem seguir a configuração definida no circuito do projeto.
-
-| Sensor | Arduino |
-| --- | --- |
-| VCC | 5V |
-| GND | GND |
-| TRIG | Pino configurado no firmware |
-| ECHO | Pino configurado no firmware |
-
-## Como executar
-
-### 1. Clonar o repositório
-
-```bash
-git clone https://github.com/JoaoPOechsler/water-level.git
-cd water-level
-```
-
-### 2. Configurar o Arduino
-
-1. Abra o código do firmware na Arduino IDE.
-2. Selecione a placa Arduino e a porta correspondente.
-3. Carregue o código na placa.
-4. Utilize o Monitor Serial para verificar as leituras dos sensores.
-
-### 3. Acessar o dashboard
-
-Inicie a aplicação web conforme sua configuração e acesse o endereço disponibilizado no navegador.
-
-## Licença
-
-Projeto acadêmico desenvolvido para fins educacionais na disciplina Projeto Aplicado IV do SENAI.
+ 
